@@ -56,6 +56,115 @@
     $("toast").style.display = "none";
   }
 
+  /* ---------------- Story narration ---------------- */
+
+  var arAudio = $("arStoryAudio");
+  var arNarrationLanguage = "en";
+  var arNarrationScene = null;
+  var arAudioUnlocked = false;
+
+  function showAudioGate() {
+    if (!arAudioUnlocked) $("audioGate").style.display = "flex";
+  }
+
+  function hideAudioGate() {
+    $("audioGate").style.display = "none";
+  }
+
+  function setNarrationScene(sceneId) {
+    if (!arAudio) return;
+
+    arNarrationScene = sceneId;
+    arAudio.pause();
+    arAudio.currentTime = 0;
+    arAudio.src = "assets/audio/scenes/scene" + sceneId +
+      "/scene" + sceneId + "-" + arNarrationLanguage + ".mp3";
+    arAudio.load();
+
+    $("arNarrationStatus").textContent =
+      "Scene " + sceneId + " · " +
+      (arNarrationLanguage === "ms" ? "Bahasa Melayu" :
+       arNarrationLanguage === "bn" ? "Melayu Brunei" : "English");
+
+    requestARNarration();
+  }
+
+  function requestARNarration() {
+    if (!arAudio || !arNarrationScene) return;
+
+    arAudio.play().then(function () {
+      arAudioUnlocked = true;
+      hideAudioGate();
+      $("arNarrationStatus").textContent = "Narration is playing.";
+    }).catch(function (error) {
+      if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) {
+        showAudioGate();
+        $("arNarrationStatus").textContent =
+          "Tap Enable Audio once to allow automatic narration.";
+      } else {
+        console.error("[AR] Narration playback error:", error);
+        $("arNarrationStatus").textContent =
+          "Narration file unavailable. Check the audio path.";
+      }
+    });
+  }
+
+  $("audioGateButton").addEventListener("click", function () {
+    if (!arAudio || !arNarrationScene) {
+      arAudioUnlocked = true;
+      hideAudioGate();
+      return;
+    }
+
+    arAudio.play().then(function () {
+      arAudioUnlocked = true;
+      hideAudioGate();
+      $("arNarrationStatus").textContent = "Narration is playing.";
+    }).catch(function (error) {
+      console.error("[AR] Enable audio error:", error);
+      $("arNarrationStatus").textContent =
+        "Could not play narration. Check the audio file.";
+    });
+  });
+
+  $("arNarrationLanguage").addEventListener("change", function (event) {
+    arNarrationLanguage = event.target.value;
+    if (arNarrationScene) setNarrationScene(arNarrationScene);
+  });
+
+  /*
+   * Compute scene bounds after the AR rotation. The old code subtracted
+   * the unrotated min-Y before applying the 90-degree MindAR rotation.
+   * That offset was therefore applied along the wrong axis.
+   */
+  function getRotatedBounds(THREE, info, rotationDegrees) {
+    var euler = new THREE.Euler(
+      (rotationDegrees[0] || 0) * Math.PI / 180,
+      (rotationDegrees[1] || 0) * Math.PI / 180,
+      (rotationDegrees[2] || 0) * Math.PI / 180
+    );
+    var quaternion = new THREE.Quaternion().setFromEuler(euler);
+    var rotatedBox = new THREE.Box3();
+    var min = info.box.min;
+    var max = info.box.max;
+
+    for (var x = 0; x <= 1; x++) {
+      for (var y = 0; y <= 1; y++) {
+        for (var z = 0; z <= 1; z++) {
+          var corner = new THREE.Vector3(
+            x ? max.x : min.x,
+            y ? max.y : min.y,
+            z ? max.z : min.z
+          );
+          corner.applyQuaternion(quaternion);
+          rotatedBox.expandByPoint(corner);
+        }
+      }
+    }
+
+    return rotatedBox;
+  }
+
   /* ---------------- HUD (controls the currently tracked scene) ---------------- */
 
   function hudShow(inst) {
@@ -171,6 +280,7 @@
 
       resident = this;
       this.cancelled = false;
+      setNarrationScene(this.cfg.id);
 
       if (this.result) {
         if (this.placement) {
@@ -284,8 +394,7 @@
         );
       }
 
-      // placement: anchor -> placement(pos,rot) -> fit(scale) -> offset -> scene group
-
+      // Hierarchy: target -> placement(position/rotation) -> alignment -> fit(scale) -> GLB group
       var g = res.group;
 
       var ar = Object.assign(
@@ -308,42 +417,32 @@
         rotation: ar.rotation
       });
 
+      var alignment = new THREE.Group();
       var fit = new THREE.Group();
-      var offset = new THREE.Group();
-
       var s = ar.scale;
 
       if (ar.fitToTarget && info) {
-        var footprint = Math.max(
-          info.size.x,
-          info.size.z
-        ) || 1;
+        var rotatedBox = getRotatedBounds(THREE, info, ar.rotation);
+        var rotatedSize = rotatedBox.getSize(new THREE.Vector3());
+        var rotatedCenter = rotatedBox.getCenter(new THREE.Vector3());
+        var footprint = Math.max(rotatedSize.x, rotatedSize.z) || 1;
 
         s *= ar.fitSize / footprint;
 
-        /*
-         * POSITIONING CHANGE:
-         *
-         * Original code:
-         * offset.position.set(
-         *   -info.center.x,
-         *   -info.min.y,
-         *   -info.center.z
-         * );
-         *
-         * Removed to preserve the original GLB positioning
-         * used by viewer.js.
-         */
+        // Align in the rotated AR coordinate system, not the GLB's original axes.
+        alignment.position.set(
+          -rotatedCenter.x * s,
+          -rotatedBox.min.y * s,
+          -rotatedCenter.z * s
+        );
       }
 
       fit.scale.setScalar(s);
-
-      offset.add(g);
-      fit.add(offset);
-      placement.add(fit);
+      fit.add(g);
+      alignment.add(fit);
+      placement.add(alignment);
 
       this.placement = placement;
-
       this.el.object3D.add(placement);
 
       // Animation controller
