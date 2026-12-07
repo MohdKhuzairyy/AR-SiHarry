@@ -1,0 +1,978 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#081426">
+<title>Nakhoda Ragam | Story Quiz</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --background:#081426;
+    --background-light:#0d1e35;
+    --card:#10243d;
+    --gold:#d8b56d;
+    --gold-light:#f0d79c;
+    --white:#f5f2eb;
+    --muted:#a9b4c4;
+    --border:rgba(216,181,109,.2);
+    --green:#57c991;
+    --red:#e47d7d;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+    min-height:100vh;
+    background:
+        radial-gradient(circle at 15% 10%,rgba(216,181,109,.08),transparent 30%),
+        var(--background);
+    color:var(--white);
+    font-family:'DM Sans',sans-serif;
+}
+
+button,a { font:inherit; }
+a { color:inherit; text-decoration:none; }
+button { cursor:pointer; }
+
+.navbar {
+    position:sticky;
+    top:0;
+    z-index:10;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:17px 7%;
+    background:rgba(8,20,38,.94);
+    backdrop-filter:blur(15px);
+    border-bottom:1px solid rgba(255,255,255,.07);
+}
+
+.logo {
+    font-family:'Cinzel',serif;
+    color:var(--gold);
+    font-size:18px;
+    font-weight:700;
+    letter-spacing:2px;
+}
+
+.back-link {
+    color:var(--muted);
+    font-size:12px;
+    transition:.3s;
+}
+
+.back-link:hover { color:var(--gold); }
+
+.language-switch {
+    display:flex;
+    gap:4px;
+    padding:4px;
+    border:1px solid var(--border);
+    border-radius:30px;
+}
+
+.language-switch button {
+    border:0;
+    background:transparent;
+    color:var(--muted);
+    padding:6px 11px;
+    border-radius:20px;
+    font-size:10px;
+    font-weight:700;
+}
+
+.language-switch button.active {
+    background:var(--gold);
+    color:var(--background);
+}
+
+main {
+    width:min(850px,92%);
+    margin:55px auto 80px;
+}
+
+.quiz-heading {
+    text-align:center;
+    margin-bottom:35px;
+}
+
+.quiz-heading span {
+    color:var(--gold);
+    font-size:10px;
+    letter-spacing:4px;
+    font-weight:700;
+}
+
+.quiz-heading h1 {
+    font-family:'Cinzel',serif;
+    font-size:clamp(30px,5vw,45px);
+    font-weight:500;
+    margin:13px 0;
+}
+
+.quiz-heading p {
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.8;
+}
+
+.quiz-card {
+    padding:32px;
+    background:linear-gradient(145deg,rgba(16,36,61,.98),rgba(10,25,44,.98));
+    border:1px solid var(--border);
+    border-radius:12px;
+    box-shadow:0 25px 70px rgba(0,0,0,.2);
+}
+
+.quiz-top {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    margin-bottom:17px;
+}
+
+.question-counter {
+    color:var(--gold);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1px;
+}
+
+.score-counter {
+    color:var(--muted);
+    font-size:11px;
+}
+
+.progress-track {
+    width:100%;
+    height:5px;
+    background:rgba(255,255,255,.08);
+    border-radius:20px;
+    overflow:hidden;
+    margin-bottom:30px;
+}
+
+.progress-fill {
+    width:0;
+    height:100%;
+    background:var(--gold);
+    transition:width .35s;
+}
+
+.question {
+    font-family:'Cinzel',serif;
+    font-size:clamp(19px,3vw,25px);
+    line-height:1.55;
+    font-weight:500;
+    margin-bottom:25px;
+}
+
+.options {
+    display:grid;
+    gap:12px;
+}
+
+.option {
+    width:100%;
+    padding:16px 18px;
+    display:flex;
+    align-items:center;
+    gap:13px;
+    text-align:left;
+    color:var(--white);
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:7px;
+    transition:.25s;
+    font-size:13px;
+    line-height:1.6;
+}
+
+.option:hover:not(:disabled) {
+    border-color:var(--gold);
+    background:rgba(216,181,109,.08);
+    transform:translateX(3px);
+}
+
+.option-letter {
+    width:28px;
+    height:28px;
+    flex-shrink:0;
+    display:grid;
+    place-items:center;
+    border:1px solid var(--border);
+    border-radius:50%;
+    color:var(--gold);
+    font-size:11px;
+    font-weight:700;
+}
+
+.option.correct {
+    border-color:var(--green);
+    background:rgba(87,201,145,.1);
+}
+
+.option.correct .option-letter {
+    color:var(--green);
+    border-color:var(--green);
+}
+
+.option.wrong {
+    border-color:var(--red);
+    background:rgba(228,125,125,.1);
+}
+
+.option.wrong .option-letter {
+    color:var(--red);
+    border-color:var(--red);
+}
+
+.option:disabled { cursor:default; }
+
+.feedback {
+    display:none;
+    margin-top:20px;
+    padding:17px;
+    border-radius:7px;
+    font-size:12px;
+    line-height:1.8;
+}
+
+.feedback.show { display:block; }
+.feedback.correct { border:1px solid rgba(87,201,145,.35); background:rgba(87,201,145,.08); }
+.feedback.incorrect { border:1px solid rgba(228,125,125,.35); background:rgba(228,125,125,.08); }
+
+.feedback strong {
+    display:block;
+    margin-bottom:5px;
+}
+
+.quiz-actions {
+    display:flex;
+    justify-content:flex-end;
+    margin-top:25px;
+}
+
+.primary-button {
+    padding:13px 23px;
+    border:1px solid var(--gold);
+    border-radius:4px;
+    background:var(--gold);
+    color:#111a27;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1px;
+    transition:.25s;
+}
+
+.primary-button:hover {
+    background:var(--gold-light);
+    transform:translateY(-2px);
+}
+
+.primary-button:disabled {
+    opacity:.4;
+    cursor:not-allowed;
+    transform:none;
+}
+
+.result-screen { display:none; text-align:center; }
+.result-screen.show { display:block; }
+.question-screen.hide { display:none; }
+
+.result-icon {
+    width:95px;
+    height:95px;
+    margin:5px auto 20px;
+    display:grid;
+    place-items:center;
+    border:2px solid var(--gold);
+    border-radius:50%;
+    color:var(--gold);
+    font-family:'Cinzel',serif;
+    font-size:28px;
+}
+
+.result-screen h2 {
+    font-family:'Cinzel',serif;
+    font-size:30px;
+    color:var(--gold-light);
+    margin-bottom:10px;
+}
+
+.result-screen > p {
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.8;
+}
+
+.result-score {
+    font-family:'Cinzel',serif;
+    font-size:48px;
+    color:var(--gold);
+    margin:25px 0 5px;
+}
+
+.result-percent {
+    color:var(--muted);
+    font-size:12px;
+}
+
+.result-actions {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:12px;
+    margin-top:28px;
+}
+
+.secondary-button {
+    padding:13px 20px;
+    border:1px solid var(--gold);
+    border-radius:4px;
+    background:transparent;
+    color:var(--gold);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1px;
+}
+
+.secondary-button:hover {
+    background:var(--gold);
+    color:var(--background);
+}
+
+.review-list {
+    display:none;
+    margin-top:30px;
+    text-align:left;
+}
+
+.review-list.show { display:block; }
+
+.review-list h3 {
+    color:var(--gold-light);
+    font-family:'Cinzel',serif;
+    margin-bottom:15px;
+}
+
+.review-item {
+    padding:17px;
+    margin-bottom:12px;
+    border:1px solid rgba(228,125,125,.25);
+    background:rgba(228,125,125,.05);
+    border-radius:7px;
+}
+
+.review-item strong {
+    display:block;
+    font-size:13px;
+    line-height:1.6;
+    margin-bottom:8px;
+}
+
+.review-item p {
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.7;
+    margin-top:5px;
+}
+
+.review-item .correct-answer { color:var(--green); }
+
+footer {
+    text-align:center;
+    padding:25px;
+    border-top:1px solid var(--border);
+    color:var(--muted);
+    font-size:11px;
+}
+
+@media(max-width:600px) {
+    .navbar { padding:15px 5%; }
+    .logo { font-size:14px; }
+    main { margin-top:35px; }
+    .quiz-card { padding:22px 17px; }
+    .quiz-top { align-items:flex-start; }
+    .option { padding:13px; }
+}
+</style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <a href="index.html#home" class="logo">NAKHODA RAGAM</a>
+    <a href="index.html" class="back-link" id="backLink">← Back to Storybook</a>
+    <div class="language-switch">
+        <button type="button" data-language="en">EN</button>
+        <button type="button" data-language="bm">BM</button>
+    </div>
+</nav>
+
+<main>
+    <div class="quiz-heading">
+        <span id="eyebrow">TEST YOUR KNOWLEDGE</span>
+        <h1 id="heading">Nakhoda Ragam Story Quiz</h1>
+        <p id="subheading">Answer 12 questions and see how well you remember the legend.</p>
+    </div>
+
+    <div class="quiz-card">
+
+        <div class="question-screen" id="questionScreen">
+            <div class="quiz-top">
+                <div class="question-counter" id="questionCounter">QUESTION 1 OF 12</div>
+                <div class="score-counter" id="scoreCounter">Score: 0</div>
+            </div>
+
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <h2 class="question" id="questionText"></h2>
+            <div class="options" id="optionsContainer"></div>
+
+            <div class="feedback" id="feedback">
+                <strong id="feedbackTitle"></strong>
+                <span id="feedbackText"></span>
+            </div>
+
+            <div class="quiz-actions">
+                <button class="primary-button" id="nextButton" disabled> NEXT QUESTION → </button>
+            </div>
+        </div>
+
+        <div class="result-screen" id="resultScreen">
+            <div class="result-icon" id="resultIcon">NR</div>
+            <h2 id="resultHeading">Quiz Completed!</h2>
+            <p id="resultDescription">You have completed the Nakhoda Ragam story quiz.</p>
+
+            <div class="result-score" id="resultScore">0 / 12</div>
+            <div class="result-percent" id="resultPercent">0% correct</div>
+
+            <div class="result-actions">
+                <button class="secondary-button" id="reviewButton">REVIEW ANSWERS</button>
+                <button class="primary-button" id="restartButton">TRY AGAIN</button>
+            </div>
+
+            <div class="review-list" id="reviewList">
+                <h3 id="reviewHeading">Review Your Answers</h3>
+                <div id="reviewContent"></div>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<footer id="footerText">Nakhoda Ragam — A 3D Interactive Digital Storybook Experience</footer>
+
+<script>
+const questions = [
+    {
+        q: {
+            en: "According to the legend, who was Nakhoda Ragam?",
+            bm: "Menurut legenda, siapakah Nakhoda Ragam?"
+        },
+        options: [
+            { en:"A fisherman from Sulu", bm:"Seorang nelayan dari Sulu" },
+            { en:"Sultan Bolkiah, ruler of Brunei", bm:"Sultan Bolkiah, pemerintah Brunei" },
+            { en:"A merchant from Borneo", bm:"Seorang pedagang dari Borneo" },
+            { en:"A sailor from Kota Batu", bm:"Seorang pelayar dari Kota Batu" }
+        ],
+        answer:1,
+        explanation:{
+            en:"In this version of the legend, Nakhoda Ragam is identified as Sultan Bolkiah, the ruler of Brunei who loved sailing around Borneo.",
+            bm:"Dalam versi legenda ini, Nakhoda Ragam dikenal pasti sebagai Sultan Bolkiah, pemerintah Brunei yang gemar belayar di sekitar Borneo."
+        }
+    },
+    {
+        q:{
+            en:"What first attracted Puteri Milau to Nakhoda Ragam?",
+            bm:"Apakah perkara pertama yang menarik perhatian Puteri Milau terhadap Nakhoda Ragam?"
+        },
+        options:[
+            {en:"His decorated ship",bm:"Kapalnya yang dihias indah"},
+            {en:"His flute melody",bm:"Alunan serulingnya"},
+            {en:"His royal clothing",bm:"Pakaian dirajanya"},
+            {en:"His sword",bm:"Kerisnya"}
+        ],
+        answer:1,
+        explanation:{
+            en:"Puteri Milau heard Nakhoda Ragam playing his flute while she was with her attendants.",
+            bm:"Puteri Milau terdengar Nakhoda Ragam bermain seruling ketika beliau bersama para pengiringnya."
+        }
+    },
+    {
+        q:{
+            en:"What happened after Nakhoda Ragam and Puteri Milau grew close?",
+            bm:"Apakah yang berlaku selepas Nakhoda Ragam dan Puteri Milau semakin rapat?"
+        },
+        options:[
+            {en:"They returned separately to Brunei",bm:"Mereka pulang ke Brunei secara berasingan"},
+            {en:"They married and travelled together",bm:"Mereka berkahwin dan belayar bersama"},
+            {en:"They moved to Pulau Tiga",bm:"Mereka berpindah ke Pulau Tiga"},
+            {en:"They stopped sailing permanently",bm:"Mereka berhenti belayar selama-lamanya"}
+        ],
+        answer:1,
+        explanation:{
+            en:"They married, and Puteri Milau joined Nakhoda Ragam on his voyage across the waters of northern Borneo.",
+            bm:"Mereka berkahwin dan Puteri Milau menyertai Nakhoda Ragam dalam pelayaran merentasi perairan utara Borneo."
+        }
+    },
+    {
+        q:{
+            en:"Which place name is associated with the river where the water turned red?",
+            bm:"Nama tempat manakah dikaitkan dengan sungai yang airnya berubah menjadi merah?"
+        },
+        options:[
+            {en:"Tangga Apil",bm:"Tangga Apil"},
+            {en:"Mulai Angin",bm:"Mulai Angin"},
+            {en:"Mandi Darah",bm:"Mandi Darah"},
+            {en:"Pulau Penanunan",bm:"Pulau Penanunan"}
+        ],
+        answer:2,
+        explanation:{
+            en:"According to the story, the unusual red colour of the river water is associated with the name Mandi Darah.",
+            bm:"Menurut cerita, perubahan warna air sungai menjadi merah dikaitkan dengan nama Mandi Darah."
+        }
+    },
+    {
+        q:{
+            en:"Why did Nakhoda Ragam build steps at Tangga Apil?",
+            bm:"Mengapakah Nakhoda Ragam membina tangga di Tangga Apil?"
+        },
+        options:[
+            {en:"To reach the top of a hill",bm:"Untuk sampai ke puncak bukit"},
+            {en:"To make it easier to move between the ship and shore",bm:"Untuk memudahkan pergerakan antara kapal dengan darat"},
+            {en:"To build a new house",bm:"Untuk membina rumah baharu"},
+            {en:"To repair the ship",bm:"Untuk membaiki kapal"}
+        ],
+        answer:1,
+        explanation:{
+            en:"He used apil wood to make a staircase between the ship and the shore.",
+            bm:"Beliau menggunakan kayu apil untuk membina tangga antara kapal dengan kawasan darat."
+        }
+    },
+    {
+        q:{
+            en:"What activity is associated with Pulau Pengasahan?",
+            bm:"Apakah aktiviti yang dikaitkan dengan Pulau Pengasahan?"
+        },
+        options:[
+            {en:"Weaving cloth",bm:"Menenun kain"},
+            {en:"Playing the flute",bm:"Bermain seruling"},
+            {en:"Sharpening a parang",bm:"Mengasah parang"},
+            {en:"Building a staircase",bm:"Membina tangga"}
+        ],
+        answer:2,
+        explanation:{
+            en:"Nakhoda Ragam sharpened his parang while resting on the island.",
+            bm:"Nakhoda Ragam mengasah parangnya ketika berehat di pulau tersebut."
+        }
+    },
+    {
+        q:{
+            en:"How did Nakhoda Ragam respond when the attendants worried about possible threats at sea?",
+            bm:"Bagaimanakah Nakhoda Ragam bertindak apabila para pengiring bimbang tentang kemungkinan ancaman di laut?"
+        },
+        options:[
+            {en:"He abandoned the voyage",bm:"Beliau membatalkan pelayaran"},
+            {en:"He reassured them and remained alert",bm:"Beliau menenangkan mereka dan terus berwaspada"},
+            {en:"He asked Puteri Milau to lead the ship",bm:"Beliau meminta Puteri Milau mengetuai kapal"},
+            {en:"He returned immediately to the island",bm:"Beliau segera kembali ke pulau"}
+        ],
+        answer:1,
+        explanation:{
+            en:"He reassured Puteri Milau and the attendants while remaining vigilant as the ship continued safely.",
+            bm:"Beliau menenangkan Puteri Milau dan para pengiring sambil terus berwaspada ketika kapal meneruskan perjalanan dengan selamat."
+        }
+    },
+    {
+        q:{
+            en:"What did Puteri Milau do during the stop at Pulau Penanunan?",
+            bm:"Apakah yang dilakukan oleh Puteri Milau ketika berhenti di Pulau Penanunan?"
+        },
+        options:[
+            {en:"She sharpened a parang",bm:"Beliau mengasah parang"},
+            {en:"She prepared the ship's sails",bm:"Beliau menyediakan layar kapal"},
+            {en:"She weaved cloth",bm:"Beliau menenun kain"},
+            {en:"She played the flute",bm:"Beliau bermain seruling"}
+        ],
+        answer:2,
+        explanation:{
+            en:"While the attendants took care of the ship, Puteri Milau spent her time weaving cloth.",
+            bm:"Ketika para pengiring menguruskan kapal, Puteri Milau mengisi masa dengan menenun kain."
+        }
+    },
+    {
+        q:{
+            en:"What sign indicated that it was time to begin the journey back to Brunei?",
+            bm:"Apakah petanda bahawa sudah tiba masanya untuk memulakan perjalanan pulang ke Brunei?"
+        },
+        options:[
+            {en:"The sea became completely still",bm:"Laut menjadi tenang sepenuhnya"},
+            {en:"The wind began blowing towards Brunei",bm:"Angin mula bertiup ke arah Brunei"},
+            {en:"The attendants saw another ship",bm:"Para pengiring ternampak kapal lain"},
+            {en:"The sun disappeared",bm:"Matahari menghilang"}
+        ],
+        answer:1,
+        explanation:{
+            en:"Nakhoda Ragam observed the wind and sea. The wind towards Brunei marked the beginning of their homeward journey, associated with Mulai Angin.",
+            bm:"Nakhoda Ragam memerhatikan angin dan laut. Angin yang bertiup ke arah Brunei menandakan permulaan perjalanan pulang mereka, yang dikaitkan dengan Mulai Angin."
+        }
+    },
+    {
+        q:{
+            en:"Where did the accident that caused Nakhoda Ragam's death take place?",
+            bm:"Di manakah kemalangan yang menyebabkan kematian Nakhoda Ragam berlaku?"
+        },
+        options:[
+            {en:"Near Pulau Tiga",bm:"Berhampiran Pulau Tiga"},
+            {en:"At Tangga Apil",bm:"Di Tangga Apil"},
+            {en:"At Kota Batu",bm:"Di Kota Batu"},
+            {en:"Near Pulau Penanunan",bm:"Berhampiran Pulau Penanunan"}
+        ],
+        answer:0,
+        explanation:{
+            en:"During the return voyage, Puteri Milau's needle accidentally pierced Nakhoda Ragam, and he died near Pulau Tiga.",
+            bm:"Dalam perjalanan pulang, jarum Puteri Milau secara tidak sengaja tercucuk pada Nakhoda Ragam, lalu beliau meninggal dunia berhampiran Pulau Tiga."
+        }
+    },
+    {
+        q:{
+            en:"Why did Puteri Milau initially keep Nakhoda Ragam's death a secret from the attendants?",
+            bm:"Mengapakah Puteri Milau pada mulanya merahsiakan kematian Nakhoda Ragam daripada para pengiring?"
+        },
+        options:[
+            {en:"She wanted to change the ship's direction",bm:"Beliau mahu mengubah arah kapal"},
+            {en:"She feared that the attendants would panic",bm:"Beliau bimbang para pengiring akan panik"},
+            {en:"She wanted to remain on the island",bm:"Beliau mahu terus tinggal di pulau"},
+            {en:"She had forgotten the way to Brunei",bm:"Beliau terlupa jalan ke Brunei"}
+        ],
+        answer:1,
+        explanation:{
+            en:"She feared that revealing the news immediately would cause panic and disrupt the voyage to Kota Batu.",
+            bm:"Beliau bimbang berita itu akan menyebabkan kepanikan dan mengganggu pelayaran menuju ke Kota Batu."
+        }
+    },
+    {
+        q:{
+            en:"Where were Nakhoda Ragam and Puteri Milau laid to rest according to the legend?",
+            bm:"Di manakah Nakhoda Ragam dan Puteri Milau disemadikan menurut legenda?"
+        },
+        options:[
+            {en:"Pulau Tiga",bm:"Pulau Tiga"},
+            {en:"Tangga Apil",bm:"Tangga Apil"},
+            {en:"Makam Selarong Bernisan Tiga",bm:"Makam Selarong Bernisan Tiga"},
+            {en:"Pulau Pengasahan",bm:"Pulau Pengasahan"}
+        ],
+        answer:2,
+        explanation:{
+            en:"The legend concludes with both of them buried together at Makam Selarong Bernisan Tiga.",
+            bm:"Legenda ini berakhir dengan kedua-duanya disemadikan bersama di Makam Selarong Bernisan Tiga."
+        }
+    }
+];
+
+const ui = {
+    en:{
+        eyebrow:"TEST YOUR KNOWLEDGE",
+        heading:"Nakhoda Ragam Story Quiz",
+        subheading:"Answer 12 questions and see how well you remember the legend.",
+        question:"QUESTION",
+        of:"OF",
+        score:"Score",
+        next:"NEXT QUESTION →",
+        finish:"SEE MY RESULTS →",
+        correct:"Correct answer!",
+        incorrect:"Not quite. Keep learning!",
+        result:"Quiz Completed!",
+        resultDescription:"You have completed the Nakhoda Ragam story quiz.",
+        perfect:"Excellent! You know the legend very well.",
+        good:"Well done! You remember many details of the story.",
+        average:"Good effort! There are still a few parts to revisit.",
+        low:"Keep exploring the storybook and try again!",
+        percent:"correct",
+        review:"REVIEW ANSWERS",
+        hideReview:"HIDE REVIEW",
+        reviewHeading:"Review Your Answers",
+        yourAnswer:"Your answer",
+        correctAnswer:"Correct answer",
+        explanation:"Explanation",
+        unanswered:"Not answered",
+        retry:"TRY AGAIN",
+        back:"← Back to Storybook",
+        footer:"Nakhoda Ragam — A 3D Interactive Digital Storybook Experience"
+    },
+    bm:{
+        eyebrow:"UJI PENGETAHUAN ANDA",
+        heading:"Kuiz Cerita Nakhoda Ragam",
+        subheading:"Jawab 12 soalan dan lihat sejauh mana anda mengingati legenda ini.",
+        question:"SOALAN",
+        of:"DARIPADA",
+        score:"Skor",
+        next:"SOALAN SETERUSNYA →",
+        finish:"LIHAT KEPUTUSAN →",
+        correct:"Jawapan betul!",
+        incorrect:"Belum tepat. Teruskan belajar!",
+        result:"Kuiz Selesai!",
+        resultDescription:"Anda telah melengkapkan kuiz cerita Nakhoda Ragam.",
+        perfect:"Hebat! Anda sangat memahami legenda ini.",
+        good:"Syabas! Anda mengingati banyak butiran cerita.",
+        average:"Usaha yang baik! Masih ada beberapa bahagian untuk diulangkaji.",
+        low:"Terus terokai buku cerita dan cuba sekali lagi!",
+        percent:"betul",
+        review:"SEMAK JAWAPAN",
+        hideReview:"SEMBUNYIKAN SEMAKAN",
+        reviewHeading:"Semakan Jawapan Anda",
+        yourAnswer:"Jawapan anda",
+        correctAnswer:"Jawapan betul",
+        explanation:"Penerangan",
+        unanswered:"Tidak dijawab",
+        retry:"CUBA LAGI",
+        back:"← Kembali ke Buku Cerita",
+        footer:"Nakhoda Ragam — Pengalaman Buku Cerita Digital Interaktif 3D"
+    }
+};
+
+let language = localStorage.getItem('nrLanguage') || 'en';
+let currentQuestion = 0;
+let score = 0;
+let selectedAnswers = Array(questions.length).fill(null);
+let answered = false;
+
+const questionScreen = document.getElementById('questionScreen');
+const resultScreen = document.getElementById('resultScreen');
+const questionText = document.getElementById('questionText');
+const optionsContainer = document.getElementById('optionsContainer');
+const feedback = document.getElementById('feedback');
+const feedbackTitle = document.getElementById('feedbackTitle');
+const feedbackText = document.getElementById('feedbackText');
+const nextButton = document.getElementById('nextButton');
+const questionCounter = document.getElementById('questionCounter');
+const scoreCounter = document.getElementById('scoreCounter');
+const progressFill = document.getElementById('progressFill');
+
+function renderLanguage() {
+    const t = ui[language];
+
+    document.documentElement.lang = language === 'bm' ? 'ms' : 'en';
+
+    document.getElementById('eyebrow').textContent = t.eyebrow;
+    document.getElementById('heading').textContent = t.heading;
+    document.getElementById('subheading').textContent = t.subheading;
+    document.getElementById('backLink').textContent = t.back;
+    document.getElementById('footerText').textContent = t.footer;
+
+    document.querySelectorAll('[data-language]').forEach(button => {
+        button.classList.toggle('active', button.dataset.language === language);
+    });
+
+    if (resultScreen.classList.contains('show')) {
+        renderResults();
+    } else {
+        renderQuestion();
+    }
+}
+
+document.querySelectorAll('[data-language]').forEach(button => {
+    button.addEventListener('click', () => {
+        language = button.dataset.language;
+        localStorage.setItem('nrLanguage', language);
+        renderLanguage();
+    });
+});
+
+function renderQuestion() {
+    const t = ui[language];
+    const item = questions[currentQuestion];
+
+    answered = selectedAnswers[currentQuestion] !== null;
+
+    questionCounter.textContent =
+        `${t.question} ${currentQuestion + 1} ${t.of} ${questions.length}`;
+
+    scoreCounter.textContent = `${t.score}: ${score}`;
+    progressFill.style.width = `${(currentQuestion / questions.length) * 100}%`;
+
+    questionText.textContent = item.q[language];
+    optionsContainer.innerHTML = '';
+
+    item.options.forEach((option, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'option';
+
+        const letter = document.createElement('span');
+        letter.className = 'option-letter';
+        letter.textContent = String.fromCharCode(65 + index);
+
+        const text = document.createElement('span');
+        text.textContent = option[language];
+
+        button.append(letter, text);
+
+        if (answered) {
+            button.disabled = true;
+
+            if (index === item.answer) button.classList.add('correct');
+            if (index === selectedAnswers[currentQuestion] && index !== item.answer) {
+                button.classList.add('wrong');
+            }
+        } else {
+            button.addEventListener('click', () => chooseAnswer(index));
+        }
+
+        optionsContainer.appendChild(button);
+    });
+
+    feedback.className = 'feedback';
+    if (answered) {
+        showFeedback(selectedAnswers[currentQuestion]);
+    }
+
+    nextButton.disabled = !answered;
+    nextButton.textContent = currentQuestion === questions.length - 1
+        ? t.finish
+        : t.next;
+}
+
+function chooseAnswer(index) {
+    if (answered) return;
+
+    selectedAnswers[currentQuestion] = index;
+    answered = true;
+
+    if (index === questions[currentQuestion].answer) {
+        score++;
+    }
+
+    renderQuestion();
+}
+
+function showFeedback(selectedIndex) {
+    const t = ui[language];
+    const item = questions[currentQuestion];
+    const isCorrect = selectedIndex === item.answer;
+
+    feedback.className = 'feedback show ' + (isCorrect ? 'correct' : 'incorrect');
+    feedbackTitle.textContent = isCorrect ? t.correct : t.incorrect;
+    feedbackText.textContent = item.explanation[language];
+}
+
+nextButton.addEventListener('click', () => {
+    if (!answered) return;
+
+    if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+    } else {
+        showResults();
+    }
+});
+
+function showResults() {
+    questionScreen.classList.add('hide');
+    resultScreen.classList.add('show');
+    renderResults();
+}
+
+function renderResults() {
+    const t = ui[language];
+    const percentage = Math.round((score / questions.length) * 100);
+
+    document.getElementById('resultHeading').textContent = t.result;
+    document.getElementById('resultDescription').textContent = t.resultDescription;
+    document.getElementById('resultScore').textContent = `${score} / ${questions.length}`;
+    document.getElementById('resultPercent').textContent = `${percentage}% ${t.percent}`;
+
+    let message;
+    if (percentage >= 90) message = t.perfect;
+    else if (percentage >= 70) message = t.good;
+    else if (percentage >= 50) message = t.average;
+    else message = t.low;
+
+    document.getElementById('resultIcon').textContent = `${percentage}%`;
+    document.getElementById('resultDescription').textContent = message;
+    document.getElementById('reviewButton').textContent =
+        document.getElementById('reviewList').classList.contains('show')
+            ? t.hideReview : t.review;
+    document.getElementById('restartButton').textContent = t.retry;
+    document.getElementById('reviewHeading').textContent = t.reviewHeading;
+}
+
+document.getElementById('reviewButton').addEventListener('click', () => {
+    const reviewList = document.getElementById('reviewList');
+    reviewList.classList.toggle('show');
+
+    const t = ui[language];
+    document.getElementById('reviewButton').textContent =
+        reviewList.classList.contains('show') ? t.hideReview : t.review;
+
+    if (reviewList.classList.contains('show')) renderReview();
+});
+
+function renderReview() {
+    const t = ui[language];
+    const reviewContent = document.getElementById('reviewContent');
+    reviewContent.innerHTML = '';
+
+    questions.forEach((item, index) => {
+        const selected = selectedAnswers[index];
+        if (selected === item.answer) return;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'review-item';
+
+        const question = document.createElement('strong');
+        question.textContent = `${index + 1}. ${item.q[language]}`;
+
+        const yourAnswer = document.createElement('p');
+        yourAnswer.textContent =
+            `${t.yourAnswer}: ${selected === null ? t.unanswered : item.options[selected][language]}`;
+
+        const correctAnswer = document.createElement('p');
+        correctAnswer.className = 'correct-answer';
+        correctAnswer.textContent =
+            `${t.correctAnswer}: ${item.options[item.answer][language]}`;
+
+        const explanation = document.createElement('p');
+        explanation.textContent = `${t.explanation}: ${item.explanation[language]}`;
+
+        wrapper.append(question, yourAnswer, correctAnswer, explanation);
+        reviewContent.appendChild(wrapper);
+    });
+
+    if (!reviewContent.children.length) {
+        const message = document.createElement('p');
+        message.textContent = language === 'bm'
+            ? 'Tahniah! Semua jawapan anda betul.'
+            : 'Congratulations! All your answers are correct.';
+        reviewContent.appendChild(message);
+    }
+}
+
+document.getElementById('restartButton').addEventListener('click', () => {
+    currentQuestion = 0;
+    score = 0;
+    selectedAnswers = Array(questions.length).fill(null);
+    answered = false;
+
+    resultScreen.classList.remove('show');
+    questionScreen.classList.remove('hide');
+    document.getElementById('reviewList').classList.remove('show');
+
+    renderQuestion();
+    window.scrollTo({ top:0, behavior:'smooth' });
+});
+
+renderLanguage();
+</script>
+
+</body>
+</html>

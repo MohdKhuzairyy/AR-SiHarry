@@ -1,0 +1,717 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#081426">
+
+<title>Nakhoda Ragam | 3D Interactive Storybook</title>
+
+<!-- THREE.JS IMPORT MAP -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+:root {
+  --bg: #081426;
+  --panel: rgba(10, 24, 44, 0.94);
+  --panel-border: rgba(255,255,255,0.12);
+  --text: #f4f7fb;
+  --muted: #a9b8ca;
+  --blue: #2878d0;
+  --blue-hover: #368eea;
+  --gold: #d9b66f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button {
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 9px;
+  padding: 10px 14px;
+  color: white;
+  background: #173456;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+button:hover {
+  background: #24517e;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+select {
+  min-width: 0;
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 9px;
+  padding: 10px;
+  color: white;
+  background: #142b47;
+  outline: none;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* TOP BAR */
+
+.bar {
+  position: fixed;
+  z-index: 10;
+  top: 16px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.brand {
+  padding: 11px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.brand strong {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+.brand small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* BACK TO HOME BUTTON */
+
+#btnHome {
+  position: fixed;
+  z-index: 15;
+  top: 18px;
+  right: 18px;
+  padding: 11px 16px;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 9px;
+  background: rgba(10, 24, 44, 0.94);
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  text-decoration: none;
+  backdrop-filter: blur(12px);
+  transition: 0.2s ease;
+}
+
+#btnHome:hover {
+  background: #2878d0;
+}
+
+/* COMBINED NAVIGATION + NARRATION PANEL */
+
+#narrationPanel {
+  position: fixed;
+  z-index: 10;
+  left: 18px;
+  bottom: 18px;
+  width: min(390px, calc(100vw - 36px));
+  padding: 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 35px rgba(0,0,0,0.3);
+}
+
+.panel-heading {
+  margin: 0 0 12px;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.scene-heading {
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.4;
+}
+
+.scene-navigation {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.scene-navigation button {
+  padding: 10px 6px;
+  font-size: 12px;
+}
+
+.scene-navigation select {
+  width: 100%;
+  font-size: 12px;
+}
+
+.panel-divider {
+  height: 1px;
+  margin: 13px 0;
+  background: rgba(255,255,255,0.12);
+}
+
+.narration-label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#narrationLanguage {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.narration-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.narration-buttons button {
+  font-size: 12px;
+}
+
+#btnNarrationPlay {
+  background: var(--blue);
+}
+
+#btnNarrationPlay:hover {
+  background: var(--blue-hover);
+}
+
+#narrationStatus {
+  min-height: 16px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* CAMERA PANEL */
+
+#camPanel {
+  position: fixed;
+  z-index: 10;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 13px;
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+}
+
+#camPanel button {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font-size: 17px;
+}
+
+/* ASSET INFORMATION */
+
+#assetPanel {
+  position: fixed;
+  z-index: 11;
+  top: 76px;
+  right: 18px;
+  width: min(340px, calc(100vw - 36px));
+  max-height: 45vh;
+  overflow: auto;
+  padding: 12px 15px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+}
+
+#assetPanel summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#assetList {
+  padding-left: 18px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+#assetList li {
+  margin-top: 9px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.warn {
+  color: #ffc66d;
+}
+
+.tag {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #263b55;
+  font-size: 10px;
+}
+
+.tag.loaded {
+  color: #8be0ad;
+}
+
+.tag.error,
+.tag.missing {
+  color: #ff9c9c;
+}
+
+/* NOTIFICATIONS */
+
+#notice {
+  position: fixed;
+  z-index: 20;
+  top: 78px;
+  left: 50%;
+  width: min(520px, calc(100vw - 36px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.msg {
+  margin-bottom: 8px;
+  padding: 11px 14px;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 9px;
+  background: rgba(19, 47, 72, 0.96);
+  color: white;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.msg.bad {
+  border-color: rgba(255,100,100,0.5);
+  background: rgba(90,25,30,0.96);
+}
+
+/* LOADING SCREEN */
+
+#loading {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: none;
+  place-items: center;
+  background: rgba(4,12,24,0.86);
+  backdrop-filter: blur(8px);
+}
+
+.loading-card {
+  width: min(340px, calc(100vw - 40px));
+  padding: 25px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: #10233b;
+  text-align: center;
+}
+
+#loadTitle {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+
+.progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.12);
+}
+
+#loadBar {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+  transition: width 0.2s ease;
+}
+
+#loadText {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* FATAL ERROR */
+
+#fatal {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: none;
+  place-items: center;
+  padding: 20px;
+  background: #081426;
+}
+
+.fatal-card {
+  width: min(450px, 100%);
+  padding: 25px;
+  border: 1px solid rgba(255,100,100,0.35);
+  border-radius: 14px;
+  background: #14243a;
+}
+
+.fatal-card h2 {
+  margin-top: 0;
+  color: #ff9999;
+}
+
+#fatalMsg {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* KEEP ANIMATION ELEMENTS FOR viewer.js
+   They are hidden visually, not removed from the DOM. */
+
+#animPanel {
+  display: none !important;
+}
+
+/* MOBILE LAYOUT */
+
+@media (max-width: 600px) {
+  .bar {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+
+  .brand {
+    padding: 9px 12px;
+  }
+
+  .brand strong {
+    font-size: 12px;
+  }
+
+  .brand small {
+    font-size: 10px;
+  }
+
+  #btnHome {
+    top: 12px;
+    right: 10px;
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+
+  #narrationPanel {
+    left: 10px;
+    bottom: 10px;
+    width: calc(100vw - 74px);
+    padding: 12px;
+  }
+
+  .scene-heading {
+    font-size: 14px;
+  }
+
+  .scene-navigation {
+    grid-template-columns: 1fr 1.3fr 1fr;
+    gap: 5px;
+  }
+
+  .scene-navigation button {
+    padding: 9px 4px;
+    font-size: 11px;
+  }
+
+  .scene-navigation select {
+    padding: 8px 4px;
+    font-size: 11px;
+  }
+
+  .narration-buttons button {
+    padding: 9px 5px;
+    font-size: 11px;
+  }
+
+  #camPanel {
+    right: 10px;
+    bottom: 10px;
+    padding: 7px;
+    gap: 6px;
+  }
+
+  #camPanel button {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+  }
+
+  #assetPanel {
+    top: 65px;
+    right: 10px;
+    width: min(280px, calc(100vw - 20px));
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  #narrationPanel {
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+  }
+
+  .panel-divider {
+    margin: 8px 0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- THREE.JS VIEWPORT -->
+<div id="stage"></div>
+
+<!-- TOP BRANDING -->
+<header class="bar">
+  <div class="brand">
+    <strong>NAKHODA RAGAM</strong>
+    <small>3D Interactive Storybook</small>
+  </div>
+</header>
+
+<!-- BACK TO HOME BUTTON -->
+<a href="index.html" id="btnHome">
+  ← Back to Home
+</a>
+
+<!-- COMBINED SCENE NAVIGATION AND NARRATION -->
+<section id="narrationPanel">
+
+  <h3 class="panel-heading">Story Navigation</h3>
+
+  <div id="sceneTitle" class="scene-heading">
+    Loading Scene...
+  </div>
+
+  <div class="scene-navigation">
+
+    <button id="btnPrev" type="button">
+      ← Previous
+    </button>
+
+    <select id="sceneSelect" aria-label="Select story scene">
+    </select>
+
+    <button id="btnNext" type="button">
+      Next →
+    </button>
+
+  </div>
+
+  <div class="panel-divider"></div>
+
+  <h3 class="panel-heading">Story Narration</h3>
+
+  <label class="narration-label" for="narrationLanguage">
+    Narration Language
+  </label>
+
+  <select id="narrationLanguage">
+    <option value="en">English</option>
+    <option value="ms">Bahasa Melayu</option>
+    <option value="bn">Melayu Brunei</option>
+  </select>
+
+  <div class="narration-buttons">
+
+    <button id="btnNarrationPlay" type="button">
+      ▶ Play Narration
+    </button>
+
+    <button id="btnNarrationReplay" type="button">
+      ↻ Replay
+    </button>
+
+  </div>
+
+  <div id="narrationStatus">
+    Select a scene to begin.
+  </div>
+
+  <audio id="storyAudio" preload="none"></audio>
+
+</section>
+
+<!-- CAMERA CONTROLS -->
+<section id="camPanel">
+
+  <button id="btnZoomIn" type="button" title="Zoom In">
+    +
+  </button>
+
+  <button id="btnZoomOut" type="button" title="Zoom Out">
+    −
+  </button>
+
+  <button id="btnReset" type="button" title="Reset Camera">
+    ↺
+  </button>
+
+</section>
+
+<!-- SCENE ASSET INFORMATION -->
+<details id="assetPanel">
+
+  <summary>Scene Assets</summary>
+
+  <ul id="assetList"></ul>
+
+</details>
+
+<!-- HIDDEN ANIMATION CONTROLS
+     Required by js/viewer.js. Do not delete these IDs. -->
+<div id="animPanel">
+
+  <div id="animEmpty"></div>
+
+  <div id="animControls">
+
+    <select id="animSelect"></select>
+
+    <button id="btnPlay" type="button">
+      Pause
+    </button>
+
+    <button id="btnReplay" type="button">
+      Replay
+    </button>
+
+    <input
+      id="speed"
+      type="range"
+      min="0.25"
+      max="2"
+      step="0.05"
+      value="1"
+    >
+
+    <span id="speedVal">1.00×</span>
+
+    <div id="animInfo"></div>
+
+  </div>
+
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notice"></div>
+
+<!-- LOADING SCREEN -->
+<div id="loading">
+
+  <div class="loading-card">
+
+    <h3 id="loadTitle">
+      Loading Story Scene...
+    </h3>
+
+    <div class="progress-track">
+      <div id="loadBar"></div>
+    </div>
+
+    <span id="loadText">0%</span>
+
+  </div>
+
+</div>
+
+<!-- FATAL ERROR SCREEN -->
+<div id="fatal">
+
+  <div class="fatal-card">
+
+    <h2>Unable to Start 3D Viewer</h2>
+
+    <p id="fatalMsg"></p>
+
+  </div>
+
+</div>
+
+<!-- PROJECT SCRIPTS: KEEP THIS ORDER -->
+<script src="config.js"></script>
+<script src="js/sceneLoader.js"></script>
+<script type="module" src="js/viewer.js"></script>
+
+</body>
+</html>

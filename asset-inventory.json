@@ -1,0 +1,265 @@
+{
+  "generated": "2026-12-02T09:09:02.942Z",
+  "root": "/mnt/user-data/outputs/nakhoda-ragam-3d",
+  "scenes": [
+    {
+      "id": 1,
+      "title": "Scene 01",
+      "targetIndex": 0,
+      "image": {
+        "path": "assets/images/scene1.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene1/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene1.jpg"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Scene 02",
+      "targetIndex": 1,
+      "image": {
+        "path": "assets/images/scene2.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene2/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene2.jpg"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Scene 03",
+      "targetIndex": 2,
+      "image": {
+        "path": "assets/images/scene3.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene3/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene3.jpg"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Scene 04",
+      "targetIndex": 3,
+      "image": {
+        "path": "assets/images/scene4.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene4/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene4.jpg"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Scene 05",
+      "targetIndex": 4,
+      "image": {
+        "path": "assets/images/scene5.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene5/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene5.jpg"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Scene 06",
+      "targetIndex": 5,
+      "image": {
+        "path": "assets/images/scene6.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene6/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene6.jpg"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Scene 07",
+      "targetIndex": 6,
+      "image": {
+        "path": "assets/images/scene7.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene7/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene7.jpg"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Scene 08",
+      "targetIndex": 7,
+      "image": {
+        "path": "assets/images/scene8.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene8/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene8.jpg"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Scene 09",
+      "targetIndex": 8,
+      "image": {
+        "path": "assets/images/scene9.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene9/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene9.jpg"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Scene 10",
+      "targetIndex": 9,
+      "image": {
+        "path": "assets/images/scene10.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene10/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene10.jpg"
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Scene 11",
+      "targetIndex": 10,
+      "image": {
+        "path": "assets/images/scene11.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene11/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene11.jpg"
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Scene 12",
+      "targetIndex": 11,
+      "image": {
+        "path": "assets/images/scene12.jpg",
+        "exists": false
+      },
+      "assets": [
+        {
+          "role": "scene",
+          "name": "scene.glb",
+          "url": "assets/models/scene12/scene.glb",
+          "exists": false,
+          "note": "MISSING — place your GLB here or edit config.js"
+        }
+      ],
+      "notes": [
+        "Scene image missing: assets/images/scene12.jpg"
+      ]
+    }
+  ],
+  "target": {
+    "path": "assets/targets/targets.mind",
+    "exists": false,
+    "size": 0
+  },
+  "textureFolders": [],
+  "looseTextures": []
+}
