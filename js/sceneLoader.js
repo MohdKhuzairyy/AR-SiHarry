@@ -154,7 +154,7 @@
     function report(label) {
       if (!opts.onProgress) return;
       var sum = 0; for (var i = 0; i < fracs.length; i++) sum += fracs[i];
-      opts.onProgress(fracs.length ? sum / fracs.length : 1, label);
+      opts.onProgress(fracs.length ? Math.min(1, Math.max(0, sum / fracs.length)) : 1, label);
     }
 
     if (!assets.length) {
@@ -176,7 +176,7 @@
         loader.load(
           a.url,
           function (gltf) { fracs[i] = 1; report(a.name); resolve({ entry: a, gltf: gltf }); },
-          function (ev) { if (ev && ev.lengthComputable && ev.total) { fracs[i] = ev.loaded / ev.total; report(a.name); } },
+          function (ev) { if (ev && ev.lengthComputable && ev.total) { fracs[i] = Math.min(1, Math.max(0, ev.loaded / ev.total)); report(a.name); } },
           function (err) { fracs[i] = 1; report(a.name); resolve({ entry: a, error: err }); }
         );
       });
