@@ -40,6 +40,38 @@ function getLanguageName(language) {
   return narrationLanguages[language] || "English";
 }
 
+let narrationAudioUnlocked = false;
+
+function showNarrationAudioGate() {
+  const gate = $("audioGate");
+  if (gate && !narrationAudioUnlocked) gate.style.display = "flex";
+}
+
+function hideNarrationAudioGate() {
+  const gate = $("audioGate");
+  if (gate) gate.style.display = "none";
+}
+
+async function requestNarrationAutoplay() {
+  if (!storyAudio || !narrationScene) return;
+
+  try {
+    await storyAudio.play();
+    narrationAudioUnlocked = true;
+    hideNarrationAudioGate();
+  } catch (error) {
+    if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) {
+      showNarrationAudioGate();
+      $("narrationStatus").textContent =
+        "Tap Enable Audio once to allow automatic story narration.";
+    } else {
+      console.error("Narration autoplay error:", error);
+      $("narrationStatus").textContent =
+        "Narration file could not be played. Check the audio file path.";
+    }
+  }
+}
+
 function updateNarrationSource(sceneId) {
 
   narrationScene = sceneId;
@@ -59,6 +91,8 @@ function updateNarrationSource(sceneId) {
 
   $("narrationStatus").textContent =
     `Scene ${sceneId} · ${getLanguageName(narrationLanguage)}`;
+
+  requestNarrationAutoplay();
 }
 
 async function playNarration() {
@@ -104,23 +138,27 @@ function wireNarration() {
     return;
   }
 
-  $("narrationLanguage").addEventListener("change", async (e) => {
-
-    const wasPlaying = !storyAudio.paused;
+  $("narrationLanguage").addEventListener("change", (e) => {
 
     narrationLanguage = e.target.value;
-
     updateNarrationSource(narrationScene);
 
-    if (wasPlaying) {
+  });
+
+  const audioGateButton = $("audioGateButton");
+  if (audioGateButton) {
+    audioGateButton.addEventListener("click", async () => {
       try {
         await storyAudio.play();
+        narrationAudioUnlocked = true;
+        hideNarrationAudioGate();
       } catch (error) {
-        console.error("Language switching error:", error);
+        console.error("Audio enable error:", error);
+        $("narrationStatus").textContent =
+          "Audio could not start. Check the narration file and try again.";
       }
-    }
-
-  });
+    });
+  }
 
   $("btnNarrationPlay").addEventListener("click", playNarration);
 
@@ -327,7 +365,7 @@ function fitCamera(info) {
     const r = info.radius;
 
     const dist =
-      (r / Math.sin((camera.fov * Math.PI) / 360)) * 1.1;
+      (r / Math.sin((camera.fov * Math.PI) / 360)) * 0.98;
 
     const dir = new THREE.Vector3(0.6, 0.45, 1).normalize();
 
@@ -857,14 +895,6 @@ function wireUI() {
   window.addEventListener("keydown", (e) => {
 
     if (e.target.tagName === "SELECT") return;
-
-    if (e.code === "Space") {
-
-      e.preventDefault();
-
-      $("btnPlay").click();
-
-    }
 
     if (e.key === "ArrowRight") {
       $("btnNext").click();
