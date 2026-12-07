@@ -28,6 +28,67 @@
 
   var resident = null;
   var ctx = null;
+  var narration = $("arNarration");
+  var narrationLanguage = "en";
+  var audioUnlocked = false;
+  var activeNarrationKey = null;
+
+  function stopNarration(reset) {
+    if (!narration) return;
+    narration.pause();
+    if (reset) {
+      try { narration.currentTime = 0; } catch (e) {}
+    }
+  }
+
+  function setNarrationSource(sceneId) {
+    var key = sceneId + "-" + narrationLanguage;
+    if (!narration || activeNarrationKey === key) return;
+    stopNarration(true);
+    activeNarrationKey = key;
+    narration.src = "assets/audio/scenes/scene" + sceneId + "/scene" +
+      sceneId + "-" + narrationLanguage + ".mp3";
+    narration.load();
+  }
+
+  function playAfterModelAppears(inst) {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (resident === inst && inst.targetVisible && inst.modelReady) {
+          playNarrationFor(inst);
+        }
+      });
+    });
+  }
+
+  function playNarrationFor(inst) {
+    if (!inst || !inst.modelReady || !inst.targetVisible || !audioUnlocked || !narration) return;
+    setNarrationSource(inst.cfg.id);
+    stopNarration(true);
+    narration.play().catch(function (e) {
+      console.warn("[AR] Narration playback was blocked or unavailable:", e);
+      $("audioEnable").style.display = "inline-flex";
+    });
+  }
+
+  $("audioEnable").addEventListener("click", function () {
+    audioUnlocked = true;
+    $("audioEnable").style.display = "none";
+    if (resident && resident.modelReady && resident.targetVisible) {
+      playNarrationFor(resident);
+    }
+  });
+
+  $("arNarrationLanguage").addEventListener("change", function (e) {
+    narrationLanguage = e.target.value;
+    if (resident && resident.modelReady && resident.targetVisible) {
+      activeNarrationKey = null;
+      setNarrationSource(resident.cfg.id);
+      playNarrationFor(resident);
+    } else {
+      activeNarrationKey = null;
+    }
+  });
 
   function showMsg(title, html) {
     $("arMsgTitle").textContent = title;
@@ -56,195 +117,6 @@
     $("toast").style.display = "none";
   }
 
-  /* ---------------- Story narration ---------------- */
-
-  var arAudio = $("arStoryAudio");
-  var arNarrationLanguage = "en";
-  var arNarrationScene = null;
-  var arAudioUnlocked = false;
-
-  function showAudioGate() {
-    if (!arAudioUnlocked) $("audioGate").style.display = "flex";
-  }
-
-  function hideAudioGate() {
-    $("audioGate").style.display = "none";
-  }
-
-  function setNarrationScene(sceneId) {
-    if (!arAudio) return;
-
-    arNarrationScene = sceneId;
-    arAudio.pause();
-    arAudio.currentTime = 0;
-    arAudio.src = "assets/audio/scenes/scene" + sceneId +
-      "/scene" + sceneId + "-" + arNarrationLanguage + ".mp3";
-    arAudio.load();
-
-    $("arNarrationStatus").textContent =
-      "Scene " + sceneId + " · " +
-      (arNarrationLanguage === "ms" ? "Bahasa Melayu" :
-       arNarrationLanguage === "bn" ? "Melayu Brunei" : "English");
-
-    requestARNarration();
-  }
-
-  function requestARNarration() {
-    if (!arAudio || !arNarrationScene) return;
-
-    arAudio.play().then(function () {
-      arAudioUnlocked = true;
-      hideAudioGate();
-      $("arNarrationStatus").textContent = "Narration is playing.";
-    }).catch(function (error) {
-      if (error && (error.name === "NotAllowedError" || error.name === "AbortError")) {
-        showAudioGate();
-        $("arNarrationStatus").textContent =
-          "Tap Enable Audio once to allow automatic narration.";
-      } else {
-        console.error("[AR] Narration playback error:", error);
-        $("arNarrationStatus").textContent =
-          "Narration file unavailable. Check the audio path.";
-      }
-    });
-  }
-
-  $("audioGateButton").addEventListener("click", function () {
-    if (!arAudio || !arNarrationScene) {
-      arAudioUnlocked = true;
-      hideAudioGate();
-      return;
-    }
-
-    arAudio.play().then(function () {
-      arAudioUnlocked = true;
-      hideAudioGate();
-      $("arNarrationStatus").textContent = "Narration is playing.";
-    }).catch(function (error) {
-      console.error("[AR] Enable audio error:", error);
-      $("arNarrationStatus").textContent =
-        "Could not play narration. Check the audio file.";
-    });
-  });
-
-  $("arNarrationLanguage").addEventListener("change", function (event) {
-    arNarrationLanguage = event.target.value;
-    if (arNarrationScene) setNarrationScene(arNarrationScene);
-  });
-
-  /*
-   * Compute scene bounds after the AR rotation. The old code subtracted
-   * the unrotated min-Y before applying the 90-degree MindAR rotation.
-   * That offset was therefore applied along the wrong axis.
-   */
-  function getRotatedBounds(THREE, info, rotationDegrees) {
-    var euler = new THREE.Euler(
-      (rotationDegrees[0] || 0) * Math.PI / 180,
-      (rotationDegrees[1] || 0) * Math.PI / 180,
-      (rotationDegrees[2] || 0) * Math.PI / 180
-    );
-    var quaternion = new THREE.Quaternion().setFromEuler(euler);
-    var rotatedBox = new THREE.Box3();
-    var min = info.box.min;
-    var max = info.box.max;
-
-    for (var x = 0; x <= 1; x++) {
-      for (var y = 0; y <= 1; y++) {
-        for (var z = 0; z <= 1; z++) {
-          var corner = new THREE.Vector3(
-            x ? max.x : min.x,
-            y ? max.y : min.y,
-            z ? max.z : min.z
-          );
-          corner.applyQuaternion(quaternion);
-          rotatedBox.expandByPoint(corner);
-        }
-      }
-    }
-
-    return rotatedBox;
-  }
-
-  /* ---------------- HUD (controls the currently tracked scene) ---------------- */
-
-  function hudShow(inst) {
-    var c = inst.ctrl;
-
-    $("hudTitle").textContent = inst.cfg.title;
-
-    var sel = $("hudAnim");
-    sel.innerHTML = "";
-
-    if (!c || !c.hasClips) {
-      sel.style.display = "none";
-      $("hudPlay").style.display = "none";
-      $("hudReplay").style.display = "none";
-      $("hudSpeed").style.display = "none";
-    } else {
-      sel.style.display = "";
-      $("hudPlay").style.display = "";
-      $("hudReplay").style.display = "";
-      $("hudSpeed").style.display = "";
-
-      var add = function (v, t) {
-        var o = document.createElement("option");
-        o.value = v;
-        o.textContent = t;
-        sel.appendChild(o);
-      };
-
-      add(c.DEFAULT, "Default");
-
-      c.list().forEach(function (x) {
-        add(x.name, x.name);
-      });
-
-      if (c.list().length > 1) {
-        add(c.ALL, "All clips");
-      }
-
-      sel.value = c.current();
-      $("hudSpeed").value = c.speed();
-
-      $("hudPlay").textContent = c.isPaused() ? "Play" : "Pause";
-    }
-
-    $("hud").style.display = "flex";
-  }
-
-  function hudHide() {
-    $("hud").style.display = "none";
-  }
-
-  $("hudAnim").addEventListener("change", function (e) {
-    if (resident && resident.ctrl) {
-      resident.ctrl.play(e.target.value);
-      $("hudPlay").textContent = "Pause";
-    }
-  });
-
-  $("hudPlay").addEventListener("click", function () {
-    if (resident && resident.ctrl) {
-      resident.ctrl.toggle();
-
-      $("hudPlay").textContent =
-        resident.ctrl.isPaused() ? "Play" : "Pause";
-    }
-  });
-
-  $("hudReplay").addEventListener("click", function () {
-    if (resident && resident.ctrl) {
-      resident.ctrl.replay();
-      $("hudPlay").textContent = "Pause";
-    }
-  });
-
-  $("hudSpeed").addEventListener("input", function (e) {
-    if (resident && resident.ctrl) {
-      resident.ctrl.setSpeed(parseFloat(e.target.value));
-    }
-  });
-
   /* ---------------- A-Frame component: one per tracked image ---------------- */
 
   AFRAME.registerComponent("nr-ar-scene", {
@@ -263,6 +135,19 @@
       this.result = null;
       this.ctrl = null;
       this.placement = null;
+      this.interactive = null;
+      this.smoothRoot = null;
+      this.targetVisible = false;
+      this.modelReady = false;
+      this.userScale = 1;
+      var THREE = AFRAME.THREE;
+      this.smoothPosition = new THREE.Vector3();
+      this.smoothQuaternion = new THREE.Quaternion();
+      this.smoothScale = new THREE.Vector3(1, 1, 1);
+      this.targetPosition = new THREE.Vector3();
+      this.targetQuaternion = new THREE.Quaternion();
+      this.targetScale = new THREE.Vector3(1, 1, 1);
+      this.hasSmoothPose = false;
 
       this.el.addEventListener("targetFound", function () {
         self.onFound();
@@ -280,16 +165,13 @@
 
       resident = this;
       this.cancelled = false;
-      setNarrationScene(this.cfg.id);
+      this.targetVisible = true;
 
-      if (this.result) {
-        if (this.placement) {
-          this.placement.visible = true;
-        }
-
-        hudShow(this);
+      if (this.result && this.modelReady) {
+        if (this.smoothRoot) this.smoothRoot.visible = true;
+        this.hasSmoothPose = false;
         hideToast();
-
+        playAfterModelAppears(this);
         return;
       }
 
@@ -297,8 +179,12 @@
     },
 
     onLost: function () {
+      this.targetVisible = false;
+      this.hasSmoothPose = false;
+      if (this.smoothRoot) this.smoothRoot.visible = false;
       if (resident === this) {
-        hudHide();
+        stopNarration(true);
+        toast("Target lost — narration stopped", 1800);
       }
     },
 
@@ -331,7 +217,7 @@
           if (!self.cancelled) {
             toast(
               "Loading " + cfg.title + "… " +
-              Math.round(f * 100) + "%"
+              Math.min(100, Math.max(0, Math.round(f * 100))) + "%"
             );
           }
         }
@@ -381,20 +267,26 @@
           "[AR] " + cfg.title + " has no loadable GLB.",
           res.assets
         );
-
+        res.dispose();
+        this.result = null;
         return;
       }
 
       if (res.assets.some(function (a) {
         return a.status !== "loaded";
       })) {
-        console.warn(
-          "[AR] " + cfg.title + ": some GLBs failed",
+        console.error(
+          "[AR] " + cfg.title + ": scene is incomplete; narration will not start.",
           res.assets
         );
+        toast(cfg.title + ": some 3D files failed to load. Check the console.", 8000);
+        res.dispose();
+        this.result = null;
+        return;
       }
 
-      // Hierarchy: target -> placement(position/rotation) -> alignment -> fit(scale) -> GLB group
+      // The model is placed under a smoothed tracking root. This reduces
+      // small MindAR pose fluctuations without changing the GLB's own origin.
       var g = res.group;
 
       var ar = Object.assign(
@@ -417,35 +309,51 @@
         rotation: ar.rotation
       });
 
-      var alignment = new THREE.Group();
       var fit = new THREE.Group();
+      var interactive = new THREE.Group();
+      var offset = new THREE.Group();
+
       var s = ar.scale;
 
       if (ar.fitToTarget && info) {
-        var rotatedBox = getRotatedBounds(THREE, info, ar.rotation);
-        var rotatedSize = rotatedBox.getSize(new THREE.Vector3());
-        var rotatedCenter = rotatedBox.getCenter(new THREE.Vector3());
-        var footprint = Math.max(rotatedSize.x, rotatedSize.z) || 1;
+        var footprint = Math.max(
+          info.size.x,
+          info.size.z
+        ) || 1;
 
         s *= ar.fitSize / footprint;
 
-        // Align in the rotated AR coordinate system, not the GLB's original axes.
-        alignment.position.set(
-          -rotatedCenter.x * s,
-          -rotatedBox.min.y * s,
-          -rotatedCenter.z * s
-        );
+        /*
+         * POSITIONING CHANGE:
+         *
+         * Original code:
+         * offset.position.set(
+         *   -info.center.x,
+         *   -info.min.y,
+         *   -info.center.z
+         * );
+         *
+         * Removed to preserve the original GLB positioning
+         * used by viewer.js.
+         */
       }
 
       fit.scale.setScalar(s);
-      fit.add(g);
-      alignment.add(fit);
-      placement.add(alignment);
+
+      offset.add(g);
+      interactive.add(offset);
+      fit.add(interactive);
+      placement.add(fit);
 
       this.placement = placement;
-      this.el.object3D.add(placement);
+      this.interactive = interactive;
+      this.smoothRoot = new THREE.Group();
+      this.smoothRoot.visible = this.targetVisible;
+      this.el.sceneEl.object3D.add(this.smoothRoot);
+      this.smoothRoot.add(placement);
+      this.bindModelGestures();
 
-      // Animation controller
+      // Animation controller — starts automatically; no animation panel.
       this.ctrl = NR.createAnimationController(ctx, res);
 
       this.ctrl.start();
@@ -454,24 +362,103 @@
         console.warn("[AR] " + w);
       });
 
-      if (resident === this) {
-        hudShow(this);
+      this.modelReady = true;
+
+      if (resident === this && this.targetVisible) {
+        this.smoothRoot.visible = true;
         hideToast();
+        // Wait until the fully loaded model has had a render frame to appear.
+        playAfterModelAppears(this);
       }
+    },
+
+    bindModelGestures: function () {
+      var self = this;
+      var canvas = this.el.sceneEl.canvas;
+      if (!canvas || canvas.__nrGesturesBound) return;
+      canvas.__nrGesturesBound = true;
+
+      var pointers = new Map();
+      var lastPinch = 0;
+      var lastPoint = null;
+
+      function activeModel() {
+        return resident && resident.interactive ? resident : self;
+      }
+
+      canvas.style.touchAction = "none";
+      canvas.addEventListener("pointerdown", function (e) {
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        lastPoint = { x: e.clientX, y: e.clientY };
+        if (pointers.size === 2) {
+          var pts = Array.from(pointers.values());
+          lastPinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      });
+
+      canvas.addEventListener("pointermove", function (e) {
+        if (!pointers.has(e.pointerId)) return;
+        var model = activeModel();
+        var previous = pointers.get(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 1 && lastPoint && model.interactive) {
+          var dx = e.clientX - previous.x;
+          var dy = e.clientY - previous.y;
+          model.interactive.rotation.y += dx * 0.01;
+          model.interactive.rotation.x = Math.max(-1.35, Math.min(1.35,
+            model.interactive.rotation.x + dy * 0.01));
+        } else if (pointers.size >= 2 && model.interactive) {
+          var pts = Array.from(pointers.values());
+          var distance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinch > 0) {
+            model.userScale = Math.max(0.5, Math.min(3,
+              (model.userScale || 1) * distance / lastPinch));
+            model.interactive.scale.setScalar(model.userScale);
+          }
+          lastPinch = distance;
+        }
+        lastPoint = { x: e.clientX, y: e.clientY };
+      });
+
+      function endPointer(e) {
+        pointers.delete(e.pointerId);
+        lastPoint = null;
+        lastPinch = 0;
+      }
+      canvas.addEventListener("pointerup", endPointer);
+      canvas.addEventListener("pointercancel", endPointer);
+      canvas.addEventListener("wheel", function (e) {
+        var model = activeModel();
+        if (!model.interactive) return;
+        e.preventDefault();
+        model.userScale = Math.max(0.5, Math.min(3,
+          (model.userScale || 1) * (e.deltaY < 0 ? 1.08 : 0.92)));
+        model.interactive.scale.setScalar(model.userScale);
+      }, { passive: false });
     },
 
     unload: function () {
       this.cancelled = true;
+      this.targetVisible = false;
+      this.hasSmoothPose = false;
+      this.modelReady = false;
+      stopNarration(true);
 
       if (this.ctrl) {
         this.ctrl.dispose();
         this.ctrl = null;
       }
 
-      if (this.placement) {
-        this.el.object3D.remove(this.placement);
-        this.placement = null;
+      if (this.smoothRoot) {
+        this.el.sceneEl.object3D.remove(this.smoothRoot);
+        this.smoothRoot = null;
       }
+      this.placement = null;
+      this.interactive = null;
 
       if (this.result) {
         this.result.dispose();
@@ -484,13 +471,46 @@
     },
 
     tick: function (time, dt) {
-      if (this.ctrl && this.el.object3D.visible) {
+      if (this.ctrl && this.targetVisible) {
         this.ctrl.update(Math.min(dt / 1000, 0.1));
       }
+
+      if (!this.smoothRoot || !this.targetVisible) return;
+
+      var THREE = AFRAME.THREE;
+      var anchor = this.el.object3D;
+      anchor.updateMatrixWorld(true);
+      anchor.matrixWorld.decompose(
+        this.targetPosition, this.targetQuaternion, this.targetScale
+      );
+
+      if (!this.hasSmoothPose) {
+        this.smoothPosition.copy(this.targetPosition);
+        this.smoothQuaternion.copy(this.targetQuaternion);
+        this.smoothScale.copy(this.targetScale);
+        this.hasSmoothPose = true;
+      } else {
+        var delta = Math.min(Math.max(dt || 16, 1), 50) / 1000;
+        var alpha = 1 - Math.exp(-8 * delta);
+        this.smoothPosition.lerp(this.targetPosition, alpha);
+        this.smoothQuaternion.slerp(this.targetQuaternion, alpha);
+        this.smoothScale.lerp(this.targetScale, alpha);
+      }
+
+      this.smoothRoot.position.copy(this.smoothPosition);
+      this.smoothRoot.quaternion.copy(this.smoothQuaternion);
+      this.smoothRoot.scale.copy(this.smoothScale);
     },
 
     remove: function () {
       this.unload();
+    }
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stopNarration(false);
+    else if (resident && resident.modelReady && resident.targetVisible) {
+      playAfterModelAppears(resident);
     }
   });
 
