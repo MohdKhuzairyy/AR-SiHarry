@@ -5,6 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AR Scanner — Nakhoda Ragam</title>
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    #arControls {
+      position: fixed; z-index: 20; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%); display: flex; align-items: center; justify-content: center;
+      flex-wrap: wrap; gap: 8px; width: min(94vw, 680px); padding: 10px 12px;
+      color: #fff; background: rgba(12, 18, 32, .82); border: 1px solid rgba(255,255,255,.18);
+      border-radius: 14px; backdrop-filter: blur(10px); font: 13px/1.35 Arial, sans-serif;
+    }
+    #arControls button, #arControls select {
+      min-height: 38px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.25);
+      border-radius: 8px; color: #fff; background: #24334e; font: inherit;
+    }
+    #arControls select { background: #17243a; }
+    #arInteractionHint { opacity: .9; text-align: center; }
+    #arRoot canvas { touch-action: none; }
+    @media (max-width: 520px) {
+      #arControls { bottom: max(10px, env(safe-area-inset-bottom)); gap: 6px; padding: 8px; }
+      #arInteractionHint { flex-basis: 100%; }
+    }
+  </style>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 </head>
@@ -14,13 +34,16 @@
 
   <div id="arRoot"></div>
 
-  <div id="hud">
-    <b id="hudTitle">Scene</b>
-    <select id="hudAnim" aria-label="Animation clip"></select>
-    <button id="hudPlay">Pause</button>
-    <button id="hudReplay">Replay</button>
-    <input id="hudSpeed" type="range" min="0.25" max="2" step="0.05" value="1" title="Speed" style="width:90px">
+  <div id="arControls">
+    <button id="audioEnable" type="button">Enable Audio</button>
+    <select id="arNarrationLanguage" aria-label="Narration language">
+      <option value="en">English</option>
+      <option value="ms">Bahasa Melayu</option>
+      <option value="bn">Melayu Brunei</option>
+    </select>
+    <span id="arInteractionHint">Drag to rotate · Pinch or scroll to zoom</span>
   </div>
+  <audio id="arNarration" preload="none"></audio>
 
   <div id="arMsg"><div class="inner"><h2 id="arMsgTitle"></h2><div id="arMsgBody" class="muted"></div>
     <p><button onclick="location.reload()">Retry</button> <a href="index.html" class="btn ghost">Back</a></p></div></div>

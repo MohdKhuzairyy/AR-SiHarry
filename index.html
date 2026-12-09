@@ -1810,6 +1810,9 @@ footer p {
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 /* GENERAL 3D VIEWER */
 
@@ -2167,7 +2170,34 @@ const sceneDescriptions = [
 let sceneViewer = null;
 let currentSceneNumber = 1;
 
+// Keep the same compressed-GLB support used by the shared storybook loader.
 const sceneLoader = new GLTFLoader();
+const sceneDracoLoader = new DRACOLoader();
+sceneDracoLoader.setDecoderPath(
+    'https://www.gstatic.com/draco/versioned/decoders/1.5.6/'
+);
+sceneDracoLoader.preload();
+sceneLoader.setDRACOLoader(sceneDracoLoader);
+sceneLoader.setMeshoptDecoder(MeshoptDecoder);
+
+let sceneKTX2Loader = null;
+let sceneKTX2Configured = false;
+
+function configureSceneKTX2(renderer) {
+    if (sceneKTX2Configured) return;
+
+    try {
+        sceneKTX2Loader = new KTX2Loader();
+        sceneKTX2Loader.setTranscoderPath(
+            'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/'
+        );
+        sceneKTX2Loader.detectSupport(renderer);
+        sceneLoader.setKTX2Loader(sceneKTX2Loader);
+        sceneKTX2Configured = true;
+    } catch (error) {
+        console.warn('KTX2 decoder could not be initialised:', error);
+    }
+}
 
 function updateSceneNavigation() {
     btnPrevScene.disabled = currentSceneNumber <= 1;
@@ -2266,6 +2296,9 @@ async function openSceneViewer(sceneNumber) {
 
         const currentViewer = sceneViewer;
 
+        // KTX2 transcoding requires the WebGL renderer's supported formats.
+        configureSceneKTX2(currentViewer.renderer);
+
         sceneLoader.load(
             modelPath,
 
@@ -2324,10 +2357,23 @@ async function openSceneViewer(sceneNumber) {
                     document.getElementById('sceneViewerMessage');
 
                 if (currentMessage) {
+                    const errorText = error && error.message
+                        ? error.message
+                        : 'Unknown GLB loading error';
+
                     currentMessage.innerHTML =
                         'Unable to load this 3D scene.<br>' +
-                        'Please check the model file path:<br>' +
-                        modelPath;
+                        'The model request or GLB decoding failed.<br>' +
+                        '<small style="opacity:.75">' +
+                        modelPath + '<br>' +
+                        errorText.replace(/[&<>\"']/g, character => ({
+                            '&': '&amp;',
+                            '<': '&lt;',
+                            '>': '&gt;',
+                            '\"': '&quot;',
+                            "'": '&#39;'
+                        }[character])) +
+                        '</small>';
                 }
             }
         );
