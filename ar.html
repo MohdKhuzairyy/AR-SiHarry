@@ -12,6 +12,12 @@
       flex-wrap: wrap; gap: 8px; width: min(94vw, 680px); padding: 10px 12px;
       color: #fff; background: rgba(12, 18, 32, .82); border: 1px solid rgba(255,255,255,.18);
       border-radius: 14px; backdrop-filter: blur(10px); font: 13px/1.35 Arial, sans-serif;
+      opacity: 1; visibility: visible; transition: opacity .35s ease, visibility .35s ease;
+    }
+    #arControls.ar-controls-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
     }
     #arControls button, #arControls select {
       min-height: 38px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.25);
